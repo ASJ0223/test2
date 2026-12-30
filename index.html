@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HRM Strategy Dashboard - Junior Turnover Rate</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --primary-blue: #2563eb;
+      --light-blue: #3b82f6;
+      --bright-blue: #60a5fa;
+      --accent-blue-bg: #eff6ff;
+      --silver-light: #f1f5f9;
+      --silver-border: #cbd5e1;
+      --silver-text: #64748b;
+      --text-main: #0f172a;
+      --danger-red: #ef4444;
+      --success-green: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 32px 24px;
+    }
+
+    .dashboard-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 24px;
+    }
+
+    /* HEADER */
+    header {
+      grid-column: span 12;
+      background: var(--card-bg);
+      padding: 24px 32px;
+      border-radius: 16px;
+      border: 1px solid var(--silver-border);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .job-badge {
+      background: var(--accent-blue-bg);
+      color: var(--primary-blue);
+      border: 1px solid var(--bright-blue);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+    }
+
+    .header-title h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .header-subtitle {
+      font-size: 0.9rem;
+      color: var(--silver-text);
+      margin-top: 4px;
+    }
+
+    .grade-card {
+      background: linear-gradient(135deg, var(--primary-blue), var(--bright-blue));
+      color: #ffffff;
+      padding: 10px 24px;
+      border-radius: 12px;
+      text-align: right;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .grade-card .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      opacity: 0.9;
+      letter-spacing: 1px;
+    }
+
+    .grade-card .value {
+      font-size: 1.5rem;
+      font-weight: 900;
+    }
+
+    /* KPI CARDS */
+    .kpi-section {
+      grid-column: span 12;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .kpi-card {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 16px;
+      border: 1px solid var(--silver-border);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--silver-border);
+    }
+
+    .kpi-card.danger::before { background: var(--danger-red); }
+    .kpi-card.target::before { background: var(--primary-blue); }
+    .kpi-card.success::before { background: var(--success-green); }
+
+    .kpi-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--silver-text);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-sub-label {
+      font-size: 0.75rem;
+      color: var(--silver-text);
+    }
+
+    .kpi-value-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .kpi-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+    }
+
+    .kpi-card.danger .kpi-number { color: var(--danger-red); }
+    .kpi-card.target .kpi-number { color: var(--primary-blue); }
+    .kpi-card.success .kpi-number { color: var(--success-green); }
+
+    .kpi-unit {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--silver-text);
+    }
+
+    .kpi-desc {
+      font-size: 0.85rem;
+      color: var(--text-main);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--silver-border);
+    }
+
+    /* CHART CARDS */
+    .chart-card-lg {
+      grid-column: span 7;
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 16px;
+      border: 1px solid var(--silver-border);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+    }
+
+    .chart-card-sm {
+      grid-column: span 5;
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 16px;
+      border: 1px solid var(--silver-border);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-title-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 16px;
+      background: var(--primary-blue);
+      border-radius: 3px;
+    }
+
+    .card-subtitle-en {
+      font-size: 0.75rem;
+      color: var(--silver-text);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    /* DECISION LOG & TIMELINE */
+    .log-section {
+      grid-column: span 12;
+      background: var(--card-bg);
+      padding: 28px;
+      border-radius: 16px;
+      border: 1px solid var(--silver-border);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.03);
+    }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .timeline-card {
+      background: var(--silver-light);
+      border: 1px solid var(--silver-border);
+      padding: 20px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .timeline-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--bright-blue);
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .timeline-card.highlight {
+      background: var(--accent-blue-bg);
+      border: 1.5px solid var(--bright-blue);
+    }
+
+    .timeline-step {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--primary-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .timeline-header {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    .timeline-body {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text-main);
+    }
+
+    .author-tag {
+      display: inline-block;
+      background: var(--primary-blue);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .action-list {
+      list-style: none;
+      margin-top: 8px;
+    }
+
+    .action-list li {
+      position: relative;
+      padding-left: 14px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    .action-list li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: var(--primary-blue);
+      font-weight: bold;
+    }
+
+    @media (max-width: 1024px) {
+      .chart-card-lg, .chart-card-sm {
+        grid-column: span 12;
+      }
+      .timeline-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .kpi-section {
+        grid-template-columns: 1fr;
+      }
+      .timeline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-container">
+
+    <!-- HEADER -->
+    <header>
+      <div>
+        <div class="header-title-group">
+          <span class="job-badge">HRM DASHBOARD</span>
+          <h1>주니어 직군 이직률 개선 프로젝트</h1>
+        </div>
+        <div class="header-subtitle">Junior Retention Strategy & Decision Analytics Dashboard</div>
+      </div>
+      <div class="grade-card">
+        <div class="label">Performance Grade</div>
+        <div class="value">S CLASS</div>
+      </div>
+    </header>
+
+    <!-- KPI CARDS SECTION -->
+    <section class="kpi-section">
+      <div class="kpi-card danger">
+        <div class="kpi-header">
+          <span class="kpi-label">Current Status</span>
+          <span class="kpi-sub-label">입사 1~3년 차 기준</span>
+        </div>
+        <div class="kpi-value-group">
+          <span class="kpi-number">42</span>
+          <span class="kpi-unit">%</span>
+        </div>
+        <div class="kpi-desc">심각한 수준의 주니어 직군 이직률 발생</div>
+      </div>
+
+      <div class="kpi-card target">
+        <div class="kpi-header">
+          <span class="kpi-label">Benchmark</span>
+          <span class="kpi-sub-label">업계 평균 이직률</span>
+        </div>
+        <div class="kpi-value-group">
+          <span class="kpi-number">18</span>
+          <span class="kpi-unit">% 이내</span>
+        </div>
+        <div class="kpi-desc">안정적인 조직 유지를 위한 Target 레벨</div>
+      </div>
+
+      <div class="kpi-card success">
+        <div class="kpi-header">
+          <span class="kpi-label">Target Reduction</span>
+          <span class="kpi-sub-label">이직률 개선 목표치</span>
+        </div>
+        <div class="kpi-value-group">
+          <span class="kpi-number">-24</span>
+          <span class="kpi-unit">%p</span>
+        </div>
+        <div class="kpi-desc">HR 단독 즉시 실행 대책을 통한 이직률 감소 목표</div>
+      </div>
+    </section>
+
+    <!-- CHART SECTION -->
+    <div class="chart-card-lg">
+      <div class="card-title-group">
+        <div class="card-title">이직률 개선 로드맵 및 목표 추이</div>
+        <div class="card-subtitle-en">Turnover Rate Milestone & Projection</div>
+      </div>
+      <div class="chart-container">
+        <canvas id="mainLineChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card-sm">
+      <div class="card-title-group">
+        <div class="card-title">이직 원인 구조 분석</div>
+        <div class="card-subtitle-en">Turnover Cause Analysis</div>
+      </div>
+      <div class="chart-container">
+        <canvas id="causeRadarChart"></canvas>
+      </div>
+    </div>
+
+    <!-- DECISION LOG SECTION -->
+    <section class="log-section">
+      <div class="card-title-group">
+        <div class="card-title">의사결정 프로세스 및 실행 대책</div>
+        <div class="card-subtitle-en">Decision Making Log & Action Plan</div>
+      </div>
+
+      <div class="timeline-grid">
+        <!-- Step 1 -->
+        <div class="timeline-card">
+          <div>
+            <div class="timeline-step">Step 01. Issue Identification</div>
+            <div class="timeline-header">문제 발견</div>
+            <div class="timeline-body">
+              입사 1~3년 차 <strong>주니어 이직률 42%</strong>로 심각한 핵심 인재 유출 확인.<br>
+              <small style="color: var(--silver-text);">목표: 업계 평균 수준인 18% 이내로 감소 수립</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="timeline-card">
+          <div>
+            <div class="timeline-step">Step 02. Paradigm Shift</div>
+            <div class="timeline-header">생각의 변화</div>
+            <div class="timeline-body">
+              기존: 보상 및 성장 기회의 구조적 결핍 문제로 인식<br><br>
+              <strong>전환: 체계적인 온보딩·멘토링 부재가 진정한 핵심 원인임을 도출</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 (Highlight) -->
+        <div class="timeline-card highlight">
+          <div>
+            <div class="timeline-step">Step 03. Core Action Plan</div>
+            <div class="timeline-header">우리 조 최종 결론</div>
+            <div><span class="author-tag">참여자: 김</span></div>
+            <div class="timeline-body">
+              <strong>핵심 인재(지원자 B, C)</strong> 선발 기준 제시 및 HR 단독 실행 대책 가동.
+              <ul class="action-list">
+                <li>자율적 성장형 인재 채용 기준 설정</li>
+                <li>예산 추가 없는 1대1 선배 멘토링</li>
+                <li>주기적인 팀장 1:1 대화 유지</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="timeline-card">
+          <div>
+            <div class="timeline-step">Step 04. Final Objective</div>
+            <div class="timeline-header">최종 반박 및 요약</div>
+            <div class="timeline-body">
+              이직률 관련 데이터 기반 정밀 분석 지속 수행.<br><br>
+              <strong>체계적 리텐션 프로그램을 가동하여 최종 목표 KPI(이직률 18% 이내) 달성 명시.</strong>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Global Chart Settings
+    Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+    Chart.defaults.color = '#64748b';
+
+    // 1. Line Chart : KPI Target Trend
+    const ctxLine = document.getElementById('mainLineChart').getContext('2d');
+    
+    // Gradient Background for Line Chart
+    const lineGradient = ctxLine.createLinearGradient(0, 0, 0, 260);
+    lineGradient.addColorStop(0, 'rgba(37, 99, 235, 0.25)');
+    lineGradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+
+    new Chart(ctxLine, {
+      type: 'line',
+      data: {
+        labels: ['현재 (Baseline)', '선발기준 정립', '1:1 멘토링 가동', '팀장 대화 정례화', '최종 목표 (Target)'],
+        datasets: [
+          {
+            label: '주니어 이직률 (%)',
+            data: [42, 34, 26, 21, 18],
+            borderColor: '#2563eb',
+            borderWidth: 3,
+            backgroundColor: lineGradient,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: ['#ef4444', '#3b82f6', '#3b82f6', '#3b82f6', '#10b981'],
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 6,
+            pointHoverRadius: 8
+          },
+          {
+            label: '업계 평균 기준선 (%)',
+            data: [18, 18, 18, 18, 18],
+            borderColor: '#cbd5e1',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              boxWidth: 12,
+              usePointStyle: true
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleFont: { size: 13, weight: 'bold' },
+            padding: 12,
+            callbacks: {
+              label: function(context) {
+                return ` ${context.dataset.label}: ${context.raw}%`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 0,
+            max: 50,
+            grid: { color: '#f1f5f9' },
+            ticks: {
+              stepSize: 10,
+              callback: value => value + '%'
+            }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
+      }
+    });
+
+    // 2. Radar Chart : Perception vs Reality (Turnover Causes)
+    const ctxRadar = document.getElementById('causeRadarChart').getContext('2d');
+    new Chart(ctxRadar, {
+      type: 'radar',
+      data: {
+        labels: ['보상 부족', '성장기회 결핍', '온보딩 부재', '멘토링 미비', '소통 부족'],
+        datasets: [
+          {
+            label: '인식했던 원인 (Before)',
+            data: [85, 80, 40, 30, 45],
+            borderColor: '#cbd5e1',
+            backgroundColor: 'rgba(203, 213, 225, 0.2)',
+            borderWidth: 1.5,
+            pointRadius: 3
+          },
+          {
+            label: '실제 핵심 원인 (After)',
+            data: [30, 45, 90, 95, 85],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.2)',
+            borderWidth: 2,
+            pointRadius: 4,
+            pointBackgroundColor: '#2563eb'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              boxWidth: 10,
+              font: { size: 11 }
+            }
+          }
+        },
+        scales: {
+          r: {
+            angleLines: { color: '#f1f5f9' },
+            grid: { color: '#f1f5f9' },
+            suggestedMin: 0,
+            suggestedMax: 100,
+            ticks: { display: false }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
